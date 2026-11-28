@@ -15,11 +15,12 @@ typedef struct {
 
 typedef struct {
     float x;
-    float y; 
+    float y;
     float largura;
     float altura;
 } Objeto;
 
+// Reaproveito a movimentação com suporte a uma lista de obstáculos.
 void atualizar_movimento(
     Personagem *p,
     const Objeto objetos[],
@@ -29,9 +30,6 @@ void atualizar_movimento(
     float largura_mundo
 );
 
-int verificar_contato(
-    Personagem personagem,
-    Objeto objeto
-);
+int verificar_contato(Personagem p, Objeto objeto);
 
 #endif

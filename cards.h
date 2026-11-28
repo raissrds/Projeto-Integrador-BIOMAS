@@ -8,13 +8,10 @@ typedef struct {
     int aberto;
 } CardInicial;
 
-int card_carregar(
-    CardInicial *card,
-    const char *caminho
-);
+int card_carregar(CardInicial *card, const char *caminho);
 
 void card_desenhar(
-    const CardInicial *card, 
+    const CardInicial *card,
     int largura_janela,
     int altura_janela
 );

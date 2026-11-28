@@ -8,7 +8,7 @@
 #include "movimento.h"
 #include "moedas.h"
 #include "cards.h"
-#include "perguntas.h" 
+#include "perguntas.h"
 
 #define QUANTIDADE_FUNDOS 3
 #define MAX_MOEDAS 64
@@ -33,7 +33,7 @@ static int pixel(float valor) {
     return (int)(valor + 0.5f);
 }
 
-// Localizo a área visível de cada textura.
+// Localizo a parte visível das texturas.
 static int carregar_textura(Textura *t, const char *caminho) {
     t->imagem = al_load_bitmap(caminho);
 
@@ -80,7 +80,7 @@ static int carregar_textura(Textura *t, const char *caminho) {
     al_unlock_bitmap(t->imagem);
 
     if (direita < esquerda || baixo < cima) {
-        fprintf(stderr, "Imagem sem conteudo: %s\n", caminho);
+        fprintf(stderr, "Imagem sem conteudo visivel: %s\n", caminho);
         return 0;
     }
 
@@ -92,7 +92,7 @@ static int carregar_textura(Textura *t, const char *caminho) {
     return 1;
 }
 
-// Desenho a textura dentro das dimensões do objeto.
+// Desenho apenas a parte visível da textura.
 static void desenhar_textura(
     const Textura *t,
     float x,
@@ -103,13 +103,14 @@ static void desenhar_textura(
 ) {
     al_draw_tinted_scaled_bitmap(
         t->imagem, cor,
-        t->x, t->y, t->largura, t->altura,
+        t->x, t->y,
+        t->largura, t->altura,
         x, y, largura, altura,
         0
     );
 }
 
-// Mantenho a câmera dentro dos limites do cenário.
+// Mantenho a câmera dentro do cenário.
 static float limitar_camera(
     float camera,
     float largura_fase,
@@ -124,7 +125,7 @@ static float limitar_camera(
     return camera;
 }
 
-// Adiciono uma moeda sem ultrapassar o tamanho do vetor.
+// Adiciono uma moeda sem ultrapassar o vetor.
 static void adicionar_moeda(
     Moeda moedas[],
     int *quantidade,
@@ -141,7 +142,7 @@ static void adicionar_moeda(
     (*quantidade)++;
 }
 
-// Desenho o contador separado do movimento da câmera.
+// Desenho o contador separado da câmera.
 static void desenhar_contador(
     ALLEGRO_FONT *fonte,
     const Textura *moeda,
@@ -162,21 +163,24 @@ static void desenhar_contador(
     );
 
     desenhar_textura(
-        moeda, 10, 11, 18, 18,
+        moeda,
+        10, 11, 18, 18,
         al_map_rgb(255, 255, 255)
     );
 
     al_draw_textf(
-        fonte, al_map_rgb(255, 230, 130),
+        fonte,
+        al_map_rgb(255, 230, 130),
         35, 16, 0,
         "Moedas: %d/%d",
-        coletadas, quantidade
+        coletadas,
+        quantidade
     );
 
     al_use_transform(&anterior);
 }
 
-// Mostro a conclusão enquanto a próxima fase não está integrada.
+// Mostro a conclusão do Cerrado.
 static void desenhar_conclusao(
     ALLEGRO_FONT *fonte,
     int largura,
@@ -210,27 +214,40 @@ static void desenhar_conclusao(
     ALLEGRO_COLOR texto = al_map_rgb(65, 35, 15);
 
     al_draw_text(
-        fonte, texto, cx, cy - 45,
+        fonte, texto,
+        cx, cy - 45,
         ALLEGRO_ALIGN_CENTRE,
-        "PANTANAL CONCLUIDO!"
+        "CERRADO CONCLUIDO!"
     );
 
     al_draw_text(
-        fonte, texto, cx, cy - 20,
+        fonte, texto,
+        cx, cy - 20,
         ALLEGRO_ALIGN_CENTRE,
         "Todas as moedas foram coletadas."
     );
 
     al_draw_text(
-        fonte, texto, cx, cy - 5,
+        fonte, texto,
+        cx, cy - 5,
         ALLEGRO_ALIGN_CENTRE,
         "Desafio respondido corretamente."
     );
 
     al_draw_textf(
-        fonte, texto, cx, cy + 15,
+        fonte, texto,
+        cx, cy + 15,
         ALLEGRO_ALIGN_CENTRE,
-        "Moedas: %d/%d", coletadas, quantidade
+        "Moedas: %d/%d",
+        coletadas,
+        quantidade
+    );
+
+    al_draw_text(
+        fonte, texto,
+        cx, cy + 40,
+        ALLEGRO_ALIGN_CENTRE,
+        "Feche pelo X ou Alt + F4."
     );
 
     al_use_transform(&anterior);
@@ -252,39 +269,41 @@ int main(void) {
 
     CardInicial card = {0};
     PerguntaFinal pergunta = {0};
+
     EstadoJogo estado = APRESENTACAO;
 
+    // Uso os nomes e a pasta mostrados na captura.
     const char *caminhos[QUANTIDADE_FUNDOS] = {
-        "pantanal/pantanal1.png",
-        "pantanal/pantanal2.png",
-        "pantanal/pantanal3.png"
+        "imagens/cerrado1.png",
+        "imagens/cerrado2.png",
+        "imagens/cerrado3.png"
     };
 
     float larguras[QUANTIDADE_FUNDOS] = {0};
     float posicoes[QUANTIDADE_FUNDOS] = {0};
 
-    // Distribuo os obstáculos respeitando o alcance do salto.
+    // Preservo o percurso que veio no código enviado.
     Objeto objetos[] = {
-    {420,  CHAO_Y - 45,  120, 45},
-    {640,  CHAO_Y - 95,  260, 24},
-
-    {1120, CHAO_Y - 50,  100, 50},
-    {1290, CHAO_Y - 65,  100, 65},
-
-    {1640, CHAO_Y - 110, 320, 24},
-
-    {2200, CHAO_Y - 40,  100, 40},
-    {2390, CHAO_Y - 85,  230, 24},
-
-    {2880, CHAO_Y - 55,  150, 55}
-};
+        {380,  CHAO_Y - 60,  70,  60},
+        {620,  CHAO_Y - 110, 130, 24},
+        {840,  CHAO_Y - 160, 140, 24},
+        {1080, CHAO_Y - 210, 150, 24},
+        {1310, CHAO_Y - 90,  80,  90},
+        {1510, CHAO_Y - 110, 140, 24},
+        {1740, CHAO_Y - 160, 150, 24},
+        {1990, CHAO_Y - 210, 160, 24},
+        {2230, CHAO_Y - 110, 85,  110},
+        {2420, CHAO_Y - 120, 140, 24},
+        {2670, CHAO_Y - 180, 150, 24},
+        {2920, CHAO_Y - 70,  90,  70}
+    };
 
     const int quantidade_objetos =
         (int)(sizeof(objetos) / sizeof(objetos[0]));
 
     Personagem personagem = {0};
-    Moeda moedas[MAX_MOEDAS] = {0};
 
+    Moeda moedas[MAX_MOEDAS] = {0};
     int quantidade_moedas = 0;
     int moedas_coletadas = 0;
 
@@ -320,39 +339,23 @@ int main(void) {
     }
 
     imagens_iniciadas = al_init_image_addon();
-    if (!imagens_iniciadas) {
-        fprintf(stderr, "Erro ao inicializar as imagens.\n");
-        goto finalizar;
-    }
-
     teclado_iniciado = al_install_keyboard();
-    if (!teclado_iniciado) {
-        fprintf(stderr, "Erro ao inicializar o teclado.\n");
-        goto finalizar;
-    }
-
     mouse_iniciado = al_install_mouse();
-    if (!mouse_iniciado) {
-        fprintf(stderr, "Erro ao inicializar o mouse.\n");
-        goto finalizar;
-    }
-
     primitivas_iniciadas = al_init_primitives_addon();
-    if (!primitivas_iniciadas) {
-        fprintf(stderr, "Erro ao inicializar as primitivas.\n");
-        goto finalizar;
-    }
-
     fontes_iniciadas = al_init_font_addon();
-    if (!fontes_iniciadas) {
-        fprintf(stderr, "Erro ao inicializar as fontes.\n");
+
+    if (!imagens_iniciadas ||
+        !teclado_iniciado ||
+        !mouse_iniciado ||
+        !primitivas_iniciadas ||
+        !fontes_iniciadas) {
+        fprintf(stderr, "Erro ao inicializar os recursos.\n");
         goto finalizar;
     }
 
-    // Mantenho os pixels sem filtro de suavização.
+    // Mantenho os pixels sem suavização.
     al_set_new_bitmap_flags(ALLEGRO_VIDEO_BITMAP);
 
-    // Uso OpenGL, que funcionou no meu notebook.
     al_set_new_display_flags(
         ALLEGRO_WINDOWED |
         ALLEGRO_OPENGL |
@@ -370,7 +373,7 @@ int main(void) {
         goto finalizar;
     }
 
-    al_set_window_title(janela, "BIOMAS - Pantanal");
+    al_set_window_title(janela, "BIOMAS - Cerrado");
 
     fila = al_create_event_queue();
     timer = al_create_timer(1.0 / 60.0);
@@ -381,7 +384,7 @@ int main(void) {
         goto finalizar;
     }
 
-    // Carrego os fundos e calculo o comprimento da fase.
+    // Carrego os fundos uma única vez.
     for (int i = 0; i < QUANTIDADE_FUNDOS; i++) {
         fundos[i] = al_load_bitmap(caminhos[i]);
 
@@ -391,54 +394,47 @@ int main(void) {
         }
 
         larguras[i] =
-            ALTURA_MUNDO * (float)al_get_bitmap_width(fundos[i])
-            / al_get_bitmap_height(fundos[i]);
+            ALTURA_MUNDO *
+            (float)al_get_bitmap_width(fundos[i]) /
+            al_get_bitmap_height(fundos[i]);
 
         posicoes[i] = largura_fase;
         largura_fase += larguras[i];
     }
 
-    // Confiro se todos os obstáculos cabem no cenário.
-    for (int i = 0; i < quantidade_objetos; i++) {
-        if (objetos[i].x + objetos[i].largura + 40 > largura_fase) {
-            fprintf(
-                stderr,
-                "Os fundos sao estreitos para os obstaculos.\n"
-                "Largura atual: %.0f; minimo necessario: %.0f.\n",
-                largura_fase,
-                objetos[i].x + objetos[i].largura + 40
-            );
-            goto finalizar;
-        }
-    }
-
-    sprite = al_load_bitmap("pantanal/personagem.png");
-    chao = al_load_bitmap("pantanal/chaoPantanal.png");
+    sprite = al_load_bitmap("imagens/personagem.png");
+    chao = al_load_bitmap("imagens/chaoCerrado.png");
 
     if (sprite == NULL || chao == NULL) {
-        fprintf(stderr, "Erro ao carregar personagem ou chao.\n");
+        fprintf(
+            stderr,
+            "Confira imagens/personagem.png e imagens/chaoCerrado.png\n"
+        );
         goto finalizar;
     }
 
-    if (!carregar_textura(&pedra, "pantanal/pedra.png"))
+    if (!carregar_textura(&pedra, "imagens/pedra.png"))
         goto finalizar;
 
-    if (!carregar_textura(&plataforma, "pantanal/plataformaPantanal.png"))
+    if (!carregar_textura(
+            &plataforma,
+            "imagens/plataformaCerrado.png"
+        ))
         goto finalizar;
 
-    if (!carregar_textura(&textura_moeda, "pantanal/moeda.png"))
+    if (!carregar_textura(&textura_moeda, "imagens/moeda.png"))
         goto finalizar;
 
-    if (!card_carregar(&card, "pantanal/cardPantanal.png"))
+    if (!card_carregar(&card, "imagens/cardCerrado.png"))
         goto finalizar;
 
-    // Uso o índice 3 porque a alternativa correta é D.
+    // Uso A, índice zero, na pergunta sobre a vegetação do Cerrado.
     if (!pergunta_carregar(
             &pergunta,
-            "pantanal/perguntasPantanal.png",
-            3,
-            "Planicie alagavel com cheias sazonais.",
-            "A fauna inclui o tuiuiu, a capivara e o jacare."
+            "imagens/perguntasCerrado.png",
+            0,
+            "Vegetacao adaptada a seca e ao fogo,",
+            "com troncos retorcidos, arbustos e gramineas."
         )) {
         goto finalizar;
     }
@@ -449,68 +445,65 @@ int main(void) {
     altura_chao = al_get_bitmap_height(chao);
 
     largura_peca_chao =
-        (ALTURA_MUNDO - CHAO_Y)
-        * (float)largura_chao / altura_chao;
+        (ALTURA_MUNDO - CHAO_Y) *
+        (float)largura_chao / altura_chao;
 
     personagem.altura = 80;
     personagem.largura =
-        personagem.altura * (float)largura_sprite / altura_sprite;
+        personagem.altura *
+        (float)largura_sprite / altura_sprite;
 
     personagem.x = 150;
     personagem.y = CHAO_Y - personagem.altura;
     personagem.apoiado = 1;
 
-    // Coloco duas moedas no início.
-    // Moedas posicionadas no chão.
-float moedas_chao[] = {
-    230, 310,
-    980, 1050,
-    1480, 1560,
-    2040, 2120,
-    2700, 2780
-};
-
-for (int i = 0; i < 10; i++) {
     adicionar_moeda(
         moedas, &quantidade_moedas,
-        moedas_chao[i],
-        CHAO_Y - TAMANHO_MOEDA - 8
-    );
-}
-
-// Duas moedas sobre cada obstáculo.
-for (int i = 0; i < quantidade_objetos; i++) {
-    float y = objetos[i].y - TAMANHO_MOEDA - 8;
-
-    adicionar_moeda(
-        moedas, &quantidade_moedas,
-        objetos[i].x + objetos[i].largura * 0.25f,
-        y
+        260, CHAO_Y - TAMANHO_MOEDA - 8
     );
 
     adicionar_moeda(
         moedas, &quantidade_moedas,
-        objetos[i].x + objetos[i].largura * 0.75f,
-        y
+        320, CHAO_Y - TAMANHO_MOEDA - 8
     );
-}
+
+    // Coloco duas moedas sobre cada obstáculo.
+    for (int i = 0; i < quantidade_objetos; i++) {
+        float y = objetos[i].y - TAMANHO_MOEDA - 8;
+
+        adicionar_moeda(
+            moedas, &quantidade_moedas,
+            objetos[i].x + objetos[i].largura * 0.25f,
+            y
+        );
+
+        adicionar_moeda(
+            moedas, &quantidade_moedas,
+            objetos[i].x + objetos[i].largura * 0.75f,
+            y
+        );
+    }
 
     al_register_event_source(
         fila, al_get_display_event_source(janela)
     );
+
     al_register_event_source(
         fila, al_get_keyboard_event_source()
     );
+
     al_register_event_source(
         fila, al_get_mouse_event_source()
     );
+
     al_register_event_source(
         fila, al_get_timer_event_source(timer)
     );
 
-    // Abro a fase em tela cheia.
     if (!al_toggle_display_flag(
-            janela, ALLEGRO_FULLSCREEN_WINDOW, true
+            janela,
+            ALLEGRO_FULLSCREEN_WINDOW,
+            true
         )) {
         fprintf(stderr, "Continuando em modo janela.\n");
     }
@@ -530,7 +523,8 @@ for (int i = 0; i < quantidade_objetos; i++) {
         camera_x = limitar_camera(
             personagem.x + personagem.largura / 2
                 - largura_visivel / 2,
-            largura_fase, largura_visivel
+            largura_fase,
+            largura_visivel
         );
 
         if (redesenhar && al_is_event_queue_empty(fila)) {
@@ -550,21 +544,27 @@ for (int i = 0; i < quantidade_objetos; i++) {
 
                     if (x1 < largura_janela && x2 > 0) {
                         al_draw_scaled_bitmap(
-                            fundos[i], 0, 0,
+                            fundos[i],
+                            0, 0,
                             al_get_bitmap_width(fundos[i]),
                             al_get_bitmap_height(fundos[i]),
-                            x1, 0, x2 - x1, altura_janela, 0
+                            x1, 0,
+                            x2 - x1, altura_janela,
+                            0
                         );
                     }
                 }
 
                 int topo_chao = pixel(CHAO_Y * escala);
-                int primeira = (int)(camera_x / largura_peca_chao);
+
+                int primeira =
+                    (int)(camera_x / largura_peca_chao);
+
                 int ultima = (int)(
                     (camera_x + largura_visivel) / largura_peca_chao
                 ) + 1;
 
-                // Repito a textura do chão pelo percurso.
+                // Repito o chão ao longo do percurso.
                 for (int i = primeira; i < ultima; i++) {
                     float inicio = i * largura_peca_chao;
                     float fim = (i + 1) * largura_peca_chao;
@@ -576,12 +576,14 @@ for (int i = 0; i < quantidade_objetos; i++) {
                     int x2 = pixel(fim * escala) - deslocamento;
 
                     float recorte =
-                        largura_chao * (fim - inicio)
-                        / largura_peca_chao;
+                        largura_chao * (fim - inicio) /
+                        largura_peca_chao;
 
                     if (x2 > x1) {
                         al_draw_scaled_bitmap(
-                            chao, 0, 0, recorte, altura_chao,
+                            chao,
+                            0, 0,
+                            recorte, altura_chao,
                             x1, topo_chao,
                             x2 - x1, altura_janela - topo_chao,
                             0
@@ -589,61 +591,68 @@ for (int i = 0; i < quantidade_objetos; i++) {
                     }
                 }
 
-                // Escolho a textura conforme a posição do obstáculo.
+                // Escolho a textura de cada obstáculo.
                 for (int i = 0; i < quantidade_objetos; i++) {
                     float base = objetos[i].y + objetos[i].altura;
 
                     const Textura *textura =
                         base >= CHAO_Y - 0.1f
-                        ? &pedra : &plataforma;
+                            ? &pedra
+                            : &plataforma;
 
                     int x1 =
                         pixel(objetos[i].x * escala) - deslocamento;
 
-                    int x2 = pixel(
-                        (objetos[i].x + objetos[i].largura) * escala
-                    ) - deslocamento;
+                    int x2 =
+                        pixel(
+                            (objetos[i].x + objetos[i].largura) * escala
+                        ) - deslocamento;
 
                     int y1 = pixel(objetos[i].y * escala);
+
                     int y2 = pixel(
                         (objetos[i].y + objetos[i].altura) * escala
                     );
 
-                    ALLEGRO_COLOR cor_objeto =
+                    ALLEGRO_COLOR cor =
                         verificar_contato(personagem, objetos[i])
-                        ? al_map_rgb(255, 180, 180)
-                        : al_map_rgb(255, 255, 255);
+                            ? al_map_rgb(255, 180, 180)
+                            : al_map_rgb(255, 255, 255);
 
                     if (x1 < largura_janela && x2 > 0) {
                         desenhar_textura(
-                            textura, x1, y1,
+                            textura,
+                            x1, y1,
                             x2 - x1, y2 - y1,
-                            cor_objeto
+                            cor
                         );
                     }
                 }
 
-                // Desenho apenas as moedas ainda disponíveis.
+                // Desenho as moedas ainda disponíveis.
                 for (int i = 0; i < quantidade_moedas; i++) {
                     if (moedas[i].coletada) continue;
 
                     int x =
                         pixel(moedas[i].x * escala) - deslocamento;
+
                     int y = pixel(moedas[i].y * escala);
                     int tamanho = pixel(moedas[i].tamanho * escala);
 
                     if (x < largura_janela && x + tamanho > 0) {
                         desenhar_textura(
                             &textura_moeda,
-                            x, y, tamanho, tamanho,
+                            x, y,
+                            tamanho, tamanho,
                             al_map_rgb(255, 255, 255)
                         );
                     }
                 }
 
-                // Inverto a personagem quando caminho para a esquerda.
                 al_draw_scaled_bitmap(
-                    sprite, 0, 0, largura_sprite, altura_sprite,
+                    sprite,
+                    0, 0,
+                    largura_sprite, altura_sprite,
                     pixel(personagem.x * escala) - deslocamento,
                     pixel(personagem.y * escala),
                     pixel(personagem.largura * escala),
@@ -652,24 +661,36 @@ for (int i = 0; i < quantidade_objetos; i++) {
                 );
 
                 desenhar_contador(
-                    fonte, &textura_moeda,
-                    moedas_coletadas, quantidade_moedas, escala
+                    fonte,
+                    &textura_moeda,
+                    moedas_coletadas,
+                    quantidade_moedas,
+                    escala
                 );
 
                 if (estado == APRESENTACAO) {
                     card_desenhar(
-                        &card, largura_janela, altura_janela
+                        &card,
+                        largura_janela,
+                        altura_janela
                     );
                 } else if (estado == DESAFIO) {
                     pergunta_desenhar(
-                        &pergunta, card.imagem, fonte,
-                        largura_janela, altura_janela,
+                        &pergunta,
+                        card.imagem,
+                        fonte,
+                        largura_janela,
+                        altura_janela,
                         al_get_time()
                     );
                 } else if (estado == FASE_CONCLUIDA) {
                     desenhar_conclusao(
-                        fonte, largura_janela, altura_janela,
-                        escala, moedas_coletadas, quantidade_moedas
+                        fonte,
+                        largura_janela,
+                        altura_janela,
+                        escala,
+                        moedas_coletadas,
+                        quantidade_moedas
                     );
                 }
 
@@ -708,7 +729,8 @@ for (int i = 0; i < quantidade_objetos; i++) {
                 if (estado == APRESENTACAO) {
                     if (card_processar_clique(
                             &card,
-                            evento.mouse.x, evento.mouse.y,
+                            evento.mouse.x,
+                            evento.mouse.y,
                             al_get_display_width(janela),
                             al_get_display_height(janela)
                         )) {
@@ -720,8 +742,10 @@ for (int i = 0; i < quantidade_objetos; i++) {
                     }
                 } else if (estado == DESAFIO) {
                     AcaoPergunta acao = pergunta_processar_clique(
-                        &pergunta, card.imagem,
-                        evento.mouse.x, evento.mouse.y,
+                        &pergunta,
+                        card.imagem,
+                        evento.mouse.x,
+                        evento.mouse.y,
                         al_get_display_width(janela),
                         al_get_display_height(janela),
                         al_get_time()
@@ -737,7 +761,7 @@ for (int i = 0; i < quantidade_objetos; i++) {
                 break;
 
             case ALLEGRO_EVENT_KEY_DOWN:
-                // Permito controlar a janela em todos os estados.
+                // Fora da exploração, permito controlar somente a janela.
                 if (estado != EXPLORANDO &&
                     evento.keyboard.keycode != ALLEGRO_KEY_F11 &&
                     evento.keyboard.keycode != ALLEGRO_KEY_ESCAPE) {
@@ -764,8 +788,8 @@ for (int i = 0; i < quantidade_objetos; i++) {
 
                     case ALLEGRO_KEY_F11: {
                         int tela_cheia =
-                            (al_get_display_flags(janela)
-                             & ALLEGRO_FULLSCREEN_WINDOW) != 0;
+                            (al_get_display_flags(janela) &
+                             ALLEGRO_FULLSCREEN_WINDOW) != 0;
 
                         if (!al_toggle_display_flag(
                                 janela,
@@ -780,8 +804,8 @@ for (int i = 0; i < quantidade_objetos; i++) {
                     }
 
                     case ALLEGRO_KEY_ESCAPE:
-                        if (al_get_display_flags(janela)
-                            & ALLEGRO_FULLSCREEN_WINDOW) {
+                        if (al_get_display_flags(janela) &
+                            ALLEGRO_FULLSCREEN_WINDOW) {
                             if (!al_toggle_display_flag(
                                     janela,
                                     ALLEGRO_FULLSCREEN_WINDOW,
@@ -792,6 +816,7 @@ for (int i = 0; i < quantidade_objetos; i++) {
                                     "Erro ao sair da tela cheia.\n"
                                 );
                             }
+
                             redesenhar = 1;
                         }
                         break;
@@ -814,37 +839,46 @@ for (int i = 0; i < quantidade_objetos; i++) {
 
                 if (estado == EXPLORANDO) {
                     atualizar_movimento(
-                        &personagem, objetos, quantidade_objetos,
-                        esquerda, direita, largura_fase
+                        &personagem,
+                        objetos,
+                        quantidade_objetos,
+                        esquerda,
+                        direita,
+                        largura_fase
                     );
 
                     moedas_coletadas += coletar_moedas(
-                        personagem, moedas, quantidade_moedas
+                        personagem,
+                        moedas,
+                        quantidade_moedas
                     );
 
                     if (quantidade_moedas > 0 &&
                         moedas_coletadas == quantidade_moedas) {
-                        // Inicio a pergunta após coletar todas as moedas.
+                        // Pauso a exploração e abro a pergunta.
                         esquerda = 0;
                         direita = 0;
                         estado = DESAFIO;
+
                         pergunta_iniciar(&pergunta, agora);
                     }
 
                     redesenhar = 1;
                 } else if (estado == DESAFIO) {
-                    if (pergunta_atualizar(&pergunta, agora))
+                    if (pergunta_atualizar(&pergunta, agora)) {
                         redesenhar = 1;
+                    }
 
                     if (pergunta_deve_reiniciar(&pergunta, agora)) {
-                        // Restauro a fase após a segunda resposta errada.
+                        // Restauro o Cerrado sem recarregar as imagens.
                         personagem.x = 150;
                         personagem.y = CHAO_Y - personagem.altura;
                         personagem.velocidade_y = 0;
                         personagem.apoiado = 1;
 
-                        for (int i = 0; i < quantidade_moedas; i++)
+                        for (int i = 0; i < quantidade_moedas; i++) {
                             moedas[i].coletada = 0;
+                        }
 
                         moedas_coletadas = 0;
                         camera_x = 0;
@@ -871,7 +905,7 @@ for (int i = 0; i < quantidade_objetos; i++) {
     resultado = 0;
 
 finalizar:
-    // Libero os recursos também quando ocorre algum erro.
+    // Libero os recursos, inclusive quando ocorre um erro.
     if (timer != NULL) al_stop_timer(timer);
     if (fila != NULL) al_destroy_event_queue(fila);
     if (timer != NULL) al_destroy_timer(timer);
@@ -882,9 +916,13 @@ finalizar:
     if (fonte != NULL) al_destroy_font(fonte);
     if (sprite != NULL) al_destroy_bitmap(sprite);
     if (chao != NULL) al_destroy_bitmap(chao);
-    if (pedra.imagem != NULL) al_destroy_bitmap(pedra.imagem);
+
+    if (pedra.imagem != NULL)
+        al_destroy_bitmap(pedra.imagem);
+
     if (plataforma.imagem != NULL)
         al_destroy_bitmap(plataforma.imagem);
+
     if (textura_moeda.imagem != NULL)
         al_destroy_bitmap(textura_moeda.imagem);
 
@@ -901,5 +939,6 @@ finalizar:
     if (imagens_iniciadas) al_shutdown_image_addon();
 
     al_uninstall_system();
+
     return resultado;
 }

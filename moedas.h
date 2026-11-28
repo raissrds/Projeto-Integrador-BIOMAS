@@ -12,10 +12,11 @@ typedef struct {
     int coletada;
 } Moeda;
 
+// Retorno quantas moedas foram coletadas nesta atualização.
 int coletar_moedas(
     Personagem personagem,
     Moeda moedas[],
     int quantidade
 );
 
-#endif 
+#endif
