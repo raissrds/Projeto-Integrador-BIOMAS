@@ -1,8 +1,7 @@
-# Ignoro os executáveis e os arquivos gerados pela compilação.
+﻿
+# Arquivos gerados pela compilacao
 *.exe
 *.o
 *.obj
 *.pdb
 *.ilk
-build/
-*.exe
